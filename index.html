@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Игра: Найди сову и вставь предлог</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Philosopher:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+
+        /* Сброс стилей и настройка фона */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #000;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background-image: url('https://i.postimg.cc/zfgvZf46/Gemini-Generated-Image-nec9sanec9sanec9.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+
+        /* Стиль для глаз */
+        .eye {
+            position: absolute;
+            width: 100px; /* Увеличили размер глаз */
+            height: auto;
+            opacity: 0;
+            cursor: pointer;
+            transition: opacity 0.3s ease-in-out, filter 0.3s;
+            z-index: 20;
+            pointer-events: none; 
+        }
+
+        .eye.blink {
+            opacity: 1;
+            pointer-events: auto; 
+            filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.8)) brightness(1.2);
+        }
+
+        .eye.frozen {
+            opacity: 1 !important;
+            pointer-events: auto;
+            filter: drop-shadow(0 0 15px rgba(255, 200, 0, 0.9)) brightness(1.5);
+        }
+
+        /* Появляющиеся совы вдали */
+        .distant-owl {
+            position: absolute;
+            width: 350px; /* Увеличили размер летящих сов */
+            height: auto;
+            opacity: 0;
+            z-index: 10; 
+            pointer-events: none; 
+            transition: opacity 1s ease-in-out, top 2.5s ease-out, left 2.5s ease-out;
+        }
+
+        .distant-owl.show {
+            opacity: 0.9;
+        }
+
+        /* Табло (Модальное окно) */
+        #modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        #modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #board {
+            position: relative;
+            width: 700px; 
+            max-width: 95vw; 
+            height: 480px; 
+            background-image: url('https://i.postimg.cc/2SJyKW9c/Gemini-Generated-Image-45dh0145dh0145dh.png');
+            background-size: 100% 100%; 
+            display: flex;
+            flex-direction: column;
+            justify-content: center; 
+            align-items: center; 
+            padding: 100px 100px 40px 100px; 
+            box-sizing: border-box;
+            text-align: center;
+            color: #fff;
+        }
+
+        #question-text {
+            font-family: 'Philosopher', sans-serif; 
+            font-size: 38px; 
+            font-weight: 700;
+            color: #2b1404; 
+            text-shadow: none; 
+            margin-bottom: 35px;
+            margin-top: 0; 
+            line-height: 1.4;
+            word-wrap: break-word; 
+        }
+
+        .buttons {
+            display: flex;
+            gap: 20px;
+        }
+
+        .prep-btn {
+            font-family: 'Philosopher', sans-serif; 
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid #deb887;
+            color: white;
+            font-size: 24px; 
+            font-weight: bold;
+            padding: 10px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .prep-btn:hover {
+            background: rgba(222, 184, 135, 0.4);
+            transform: scale(1.1);
+        }
+
+        #feedback {
+            position: absolute;
+            top: -60px; 
+            left: 50%;
+            transform: translateX(-50%); 
+            font-family: 'Philosopher', sans-serif; 
+            font-size: 46px; 
+            font-weight: bold;
+            width: 100%;
+        }
+
+        .correct-text { color: #4ade80; text-shadow: 0 0 15px rgba(74, 222, 128, 0.4), 2px 2px 5px rgba(0,0,0,1); }
+        .wrong-text { color: #f87171; text-shadow: 0 0 15px rgba(248, 113, 113, 0.4), 2px 2px 5px rgba(0,0,0,1); }
+
+        /* Стиль для финальной совы на табло */
+        .final-owl {
+            height: 220px; /* Уменьшили размер финальной совы */
+            margin: 0 auto;
+            border-radius: 15px;
+            /* Убрано свечение (box-shadow) и рамка по вашей просьбе */
+        }
+
+        .final-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            font-family: 'Philosopher', sans-serif;
+            font-weight: bold;
+            z-index: 110;
+        }
+        
+        .final-top-text {
+            top: 5vh;
+            font-size: 65px;
+            color: #fbbf24;
+            text-shadow: 0 0 20px rgba(251, 191, 36, 0.6), 2px 2px 5px rgba(0,0,0,1);
+        }
+
+        .final-bottom-text {
+            bottom: 5vh;
+            font-size: 50px;
+            color: #4ade80;
+            text-shadow: 0 0 20px rgba(74, 222, 128, 0.6), 2px 2px 5px rgba(0,0,0,1);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- Совы вдали (появляются при правильном ответе) -->
+        <img src="https://i.postimg.cc/MGSHwwxT/Chat-GPT-Image-27-avg-2026-g-20-08-50.png" id="owl1" class="distant-owl" alt="Owl 1">
+        <img src="https://i.postimg.cc/MGSHwwxT/Chat-GPT-Image-27-avg-2026-g-20-08-50.png" id="owl2" class="distant-owl" alt="Owl 2">
+    </div>
+
+    <!-- Модальное окно с заданием -->
+    <div id="modal-overlay">
+        <div id="board">
+            <div id="question-text">I wake up ___ 7 o'clock.</div>
+            <div class="buttons">
+                <button class="prep-btn" onclick="checkAnswer('in')">IN</button>
+                <button class="prep-btn" onclick="checkAnswer('on')">ON</button>
+                <button class="prep-btn" onclick="checkAnswer('at')">AT</button>
+            </div>
+            <div id="feedback"></div>
+        </div>
+    </div>
+
+    <script>
+        // База вопросов по английскому языку (Предлоги времени) - 15 штук
+        const questions = [
+            { text: "I usually get up ___ 7 o'clock.", correct: "at" },
+            { text: "My birthday is ___ May.", correct: "in" },
+            { text: "We have English classes ___ Monday.", correct: "on" },
+            { text: "The weather is cold ___ winter.", correct: "in" },
+            { text: "I like to read books ___ the evening.", correct: "in" },
+            { text: "The party is ___ 31st October.", correct: "on" },
+            { text: "I go to bed ___ midnight.", correct: "at" },
+            { text: "See you ___ the weekend!", correct: "at" },
+            { text: "He was born ___ 2010.", correct: "in" },
+            { text: "Let's meet ___ Friday morning.", correct: "on" },
+            { text: "The concert starts ___ half past eight.", correct: "at" },
+            { text: "Leaves fall from trees ___ autumn.", correct: "in" },
+            { text: "I usually go on holiday ___ summer.", correct: "in" },
+            { text: "The train leaves ___ 10:30 AM.", correct: "at" },
+            { text: "We open presents ___ Christmas Day.", correct: "on" }
+        ];
+
+        const container = document.getElementById('game-container');
+        const modal = document.getElementById('modal-overlay');
+        const questionElement = document.getElementById('question-text');
+        const feedbackElement = document.getElementById('feedback');
+        
+        let currentCorrectAnswer = '';
+        let blinkInterval;
+        let isGamePaused = false;
+        let availableQuestions = []; 
+
+        // Обновленные координаты: в основном по бокам, изредка в середине
+        const eyePositions = [
+            // Слева (в деревьях)
+            { top: '25%', left: '5%' }, { top: '45%', left: '10%' },
+            { top: '65%', left: '8%' }, { top: '80%', left: '12%' },
+            { top: '35%', left: '15%' }, 
+            // Справа (в деревьях)
+            { top: '20%', left: '88%' }, { top: '40%', left: '85%' },
+            { top: '60%', left: '92%' }, { top: '75%', left: '82%' },
+            { top: '30%', left: '78%' },
+            // Изредка в середине
+            { top: '15%', left: '45%' }, { top: '85%', left: '55%' }
+        ];
+
+        const eyes = [];
+
+        // АУДИО СИСТЕМА (Нативная, без библиотек)
+        let audioCtx;
+        let audioInitialized = false;
+
+        // Инициализируем аудио при первом клике на экран (правило браузеров)
+        document.addEventListener('click', () => {
+            if (!audioInitialized) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                audioInitialized = true;
+            }
+        });
+
+        function playCorrectSound() {
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            osc.type = 'sine';
+            // Проигрываем красивый аккорд (арпеджио)
+            osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // До
+            osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // Ми
+            osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2); // Соль
+            osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.3); // Верхнее До
+            
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.05);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1);
+            
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 1);
+        }
+
+        // Инициализация игры
+        function initGame() {
+            availableQuestions = [...questions]; 
+            eyePositions.forEach((pos, index) => {
+                const img = document.createElement('img');
+                img.src = 'https://i.postimg.cc/BvKb9vRp/87eb9157-56d1-42f0-9773-dab4edcff4b2.png';
+                img.className = 'eye';
+                img.style.top = pos.top;
+                img.style.left = pos.left;
+                img.onclick = () => onEyeClick(img);
+                container.appendChild(img);
+                eyes.push(img);
+            });
+            startBlinking();
+        }
+
+        function blinkRandomEye() {
+            if (isGamePaused) return;
+
+            const availableEyes = eyes.filter(eye => !eye.classList.contains('frozen') && !eye.classList.contains('blink'));
+            
+            if (availableEyes.length > 0) {
+                const randomEye = availableEyes[Math.floor(Math.random() * availableEyes.length)];
+                randomEye.classList.add('blink');
+                
+                setTimeout(() => {
+                    randomEye.classList.remove('blink');
+                }, 10000); 
+            }
+        }
+
+        function startBlinking() {
+            blinkRandomEye();
+            blinkInterval = setInterval(blinkRandomEye, 2000); 
+        }
+
+        function onEyeClick(eyeElement) {
+            if (isGamePaused || eyeElement.classList.contains('frozen')) return;
+
+            eyeElement.classList.add('frozen');
+            eyeElement.classList.remove('blink');
+            
+            setTimeout(() => {
+                eyeElement.classList.remove('frozen');
+            }, 5000);
+
+            openModal();
+        }
+
+        function openModal() {
+            if (availableQuestions.length === 0) return; 
+
+            isGamePaused = true;
+            feedbackElement.textContent = '';
+            
+            const randomIndex = Math.floor(Math.random() * availableQuestions.length);
+            const randomQuestion = availableQuestions[randomIndex];
+            availableQuestions.splice(randomIndex, 1);
+            
+            currentCorrectAnswer = randomQuestion.correct;
+            questionElement.innerHTML = randomQuestion.text.replace('___', '<span style="border-bottom: 3px solid #2b1404; display:inline-block; width: 50px; margin: 0 5px;"></span>');
+            
+            modal.classList.add('active');
+        }
+
+        function checkAnswer(answer) {
+            if (answer === currentCorrectAnswer) {
+                const praiseWords = ["Correct!", "Brilliant!", "Great!"];
+                const randomPraise = praiseWords[Math.floor(Math.random() * praiseWords.length)];
+                
+                feedbackElement.innerHTML = `<span class="correct-text">${randomPraise}</span>`;
+                
+                playCorrectSound(); // ЗВУК ПОБЕДЫ
+
+                setTimeout(() => {
+                    if (availableQuestions.length === 0) {
+                        showEndGame();
+                    } else {
+                        modal.classList.remove('active');
+                        isGamePaused = false;
+                        showDistantOwl();
+                    }
+                }, 1000);
+            } else {
+                feedbackElement.innerHTML = '<span class="wrong-text">Try again!</span>';
+            }
+        }
+
+        function showEndGame() {
+            const board = document.getElementById('board');
+            feedbackElement.innerHTML = ''; 
+            
+            board.innerHTML = `
+                <img src="https://i.postimg.cc/s2hxd2b0/Chat-GPT-Image-27-avg-2026-g-19-04-09.png" class="final-owl" alt="Final Owl">
+            `;
+
+            const topText = document.createElement('div');
+            topText.className = 'final-text final-top-text';
+            topText.innerText = 'Congratulations!';
+            
+            const bottomText = document.createElement('div');
+            bottomText.className = 'final-text final-bottom-text';
+            bottomText.innerText = 'You have found all the owls!';
+            
+            modal.appendChild(topText);
+            modal.appendChild(bottomText);
+        }
+
+        function showDistantOwl() {
+            const owlId = Math.random() > 0.5 ? 'owl1' : 'owl2';
+            const owlElement = document.getElementById(owlId);
+            
+            const isFacingRight = Math.random() > 0.5;
+            const scaleX = isFacingRight ? -1 : 1; 
+            
+            const colors = ['rgba(255, 215, 0, 0.8)', 'rgba(0, 255, 255, 0.8)', 'rgba(255, 105, 180, 0.8)', 'rgba(74, 222, 128, 0.8)'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            owlElement.style.filter = `drop-shadow(0 0 25px ${randomColor}) brightness(1.2)`;
+            
+            const startX = 20 + Math.random() * 60; 
+            const startY = 30 + Math.random() * 40; 
+            
+            const endX = isFacingRight ? startX + 15 + Math.random() * 15 : startX - 15 - Math.random() * 15;
+            const endY = startY - 10 - Math.random() * 20; 
+            
+            owlElement.style.transition = 'none';
+            owlElement.style.left = `${startX}%`;
+            owlElement.style.top = `${startY}%`;
+            owlElement.style.transform = `translate(-50%, -50%) scaleX(${scaleX})`;
+            
+            void owlElement.offsetWidth; 
+            
+            owlElement.style.transition = 'opacity 1s ease-in-out, top 2.5s ease-out, left 2.5s ease-out';
+            owlElement.classList.add('show');
+            
+            owlElement.style.left = `${endX}%`;
+            owlElement.style.top = `${endY}%`;
+            
+            setTimeout(() => {
+                owlElement.classList.remove('show');
+            }, 2500);
+        }
+
+        document.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>
